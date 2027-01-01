@@ -6,58 +6,140 @@
   <title>Cloud Monitoring</title>
   <style>
     body { margin: 0; font-family: Georgia, "Times New Roman", serif; background: #f4f1ea; color: #1d2430; }
-    main { max-width: 960px; margin: 0 auto; padding: 32px 20px 48px; }
+    main { max-width: 1100px; margin: 0 auto; padding: 32px 20px 56px; }
     h1 { margin: 0 0 8px; font-size: 2rem; }
+    h2 { margin: 28px 0 12px; font-size: 1.25rem; }
     p.lead { margin-top: 0; color: #4b5563; }
-    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin-top: 24px; }
-    .card { background: white; border-radius: 16px; padding: 18px; box-shadow: 0 8px 24px rgba(29, 36, 48, 0.08); }
-    .label { text-transform: uppercase; letter-spacing: 0.08em; font-size: 0.75rem; color: #6b7280; font-family: Arial, sans-serif; }
-    .value { font-size: 2.2rem; margin: 8px 0; }
-    .bar { height: 10px; background: #e5e7eb; border-radius: 999px; overflow: hidden; }
-    .bar span { display: block; height: 100%; background: #0f766e; }
-    .meta { margin-top: 8px; color: #4b5563; font-family: Arial, sans-serif; font-size: 0.9rem; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
+    .card, table { background: white; border-radius: 14px; box-shadow: 0 8px 24px rgba(29, 36, 48, 0.08); }
+    .card { padding: 14px 16px; }
+    .label { text-transform: uppercase; letter-spacing: 0.08em; font-size: 0.72rem; color: #6b7280; font-family: Arial, sans-serif; }
+    .value { font-size: 1.45rem; margin: 6px 0 0; word-break: break-word; }
+    .meta { margin-top: 4px; color: #4b5563; font-family: Arial, sans-serif; font-size: 0.85rem; }
+    table { width: 100%; border-collapse: collapse; overflow: hidden; font-family: Arial, sans-serif; font-size: 0.9rem; }
+    th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid #eee; vertical-align: top; }
+    th { color: #6b7280; font-weight: 600; }
     .status { margin-top: 20px; font-family: Arial, sans-serif; color: #0f766e; }
+    .note { background: #fff7ed; border-radius: 12px; padding: 12px 14px; }
   </style>
 </head>
 <body>
   <main>
     <h1>Cloud Monitoring</h1>
-    <p class="lead">Live CPU, memory, and disk readings from this host. The page refreshes every two seconds.</p>
-    <div class="grid">
-      <section class="card">
-        <div class="label">CPU</div>
-        <div class="value" id="cpu">{{ metrics.cpu_percent }}%</div>
-        <div class="bar"><span id="cpu-bar" style="width: {{ metrics.cpu_percent }}%"></span></div>
-      </section>
-      <section class="card">
-        <div class="label">Memory</div>
-        <div class="value" id="memory">{{ metrics.memory_percent }}%</div>
-        <div class="bar"><span id="memory-bar" style="width: {{ metrics.memory_percent }}%"></span></div>
-        <div class="meta" id="memory-meta">{{ metrics.memory_used_gb }} GB used of {{ metrics.memory_total_gb }} GB</div>
-      </section>
-      <section class="card">
-        <div class="label">Disk</div>
-        <div class="value" id="disk">{{ metrics.disk_percent }}%</div>
-        <div class="bar"><span id="disk-bar" style="width: {{ metrics.disk_percent }}%"></span></div>
-        <div class="meta" id="disk-meta">{{ metrics.disk_used_gb }} GB used of {{ metrics.disk_total_gb }} GB</div>
-      </section>
-    </div>
-    <p class="status" id="status">Updated just now</p>
+    <p class="lead">These readings come from the machine running this Flask app. The page refreshes every two seconds.</p>
+    <p class="note">A browser cannot read another computer’s CPU, memory, or disk. This dashboard reports the host that is serving the page.</p>
+    <div id="dashboard">Collecting host metrics…</div>
+    <p class="status" id="status">Waiting for the first sample</p>
   </main>
   <script>
-    async function refresh() {
-      const response = await fetch('/api/metrics');
-      const metrics = await response.json();
-      document.getElementById('cpu').textContent = metrics.cpu_percent + '%';
-      document.getElementById('memory').textContent = metrics.memory_percent + '%';
-      document.getElementById('disk').textContent = metrics.disk_percent + '%';
-      document.getElementById('cpu-bar').style.width = metrics.cpu_percent + '%';
-      document.getElementById('memory-bar').style.width = metrics.memory_percent + '%';
-      document.getElementById('disk-bar').style.width = metrics.disk_percent + '%';
-      document.getElementById('memory-meta').textContent = metrics.memory_used_gb + ' GB used of ' + metrics.memory_total_gb + ' GB';
-      document.getElementById('disk-meta').textContent = metrics.disk_used_gb + ' GB used of ' + metrics.disk_total_gb + ' GB';
-      document.getElementById('status').textContent = 'Updated ' + new Date(metrics.timestamp * 1000).toLocaleTimeString();
+    function card(label, value, meta) {
+      return `<section class="card"><div class="label">${label}</div><div class="value">${value ?? "n/a"}</div>${meta ? `<div class="meta">${meta}</div>` : ""}</section>`;
     }
+    function table(headers, rows) {
+      if (!rows.length) return `<p class="meta">No readings available on this host.</p>`;
+      return `<table><thead><tr>${headers.map((h) => `<th>${h}</th>`).join("")}</tr></thead><tbody>${rows.map((row) => `<tr>${row.map((cell) => `<td>${cell ?? "n/a"}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
+    }
+    function uptime(seconds) {
+      const days = Math.floor(seconds / 86400);
+      const hours = Math.floor((seconds % 86400) / 3600);
+      const minutes = Math.floor((seconds % 3600) / 60);
+      return `${days}d ${hours}h ${minutes}m`;
+    }
+    function render(metrics) {
+      const cpu = metrics.cpu;
+      const memory = metrics.memory;
+      const host = metrics.host;
+      const sensors = metrics.sensors;
+      document.getElementById("dashboard").innerHTML = `
+        <h2>Host</h2>
+        <div class="grid">
+          ${card("Hostname", host.hostname)}
+          ${card("System", `${host.system} ${host.release}`, host.machine)}
+          ${card("Processor", host.processor || "n/a")}
+          ${card("Python", host.python)}
+          ${card("Uptime", uptime(host.uptime_seconds), host.boot_time)}
+          ${card("Login sessions", host.logged_in_sessions)}
+          ${card("App process", host.pid)}
+        </div>
+        <h2>CPU</h2>
+        <div class="grid">
+          ${card("CPU", cpu.percent + "%")}
+          ${card("Logical CPUs", cpu.logical_count)}
+          ${card("Physical CPUs", cpu.physical_count)}
+          ${card("Frequency", cpu.freq_current_mhz ? cpu.freq_current_mhz + " MHz" : "n/a", `min ${cpu.freq_min_mhz ?? "n/a"} / max ${cpu.freq_max_mhz ?? "n/a"}`)}
+          ${card("Load 1 min", cpu.load_1)}
+          ${card("Load 5 min", cpu.load_5)}
+          ${card("Load 15 min", cpu.load_15)}
+          ${card("Context switches", cpu.stats.ctx_switches)}
+          ${card("Interrupts", cpu.stats.interrupts)}
+          ${card("Soft interrupts", cpu.stats.soft_interrupts)}
+        </div>
+        <h2>CPU cores</h2>
+        ${table(["Core", "Usage"], cpu.per_cpu.map((value, index) => [index, value + "%"]))}
+        <h2>CPU time</h2>
+        ${table(["Counter", "Seconds"], Object.entries(cpu.times).map(([key, value]) => [key, value]))}
+        <h2>Memory</h2>
+        <div class="grid">
+          ${card("Memory", memory.percent + "%", `${memory.used_label} used of ${memory.total_label}`)}
+          ${card("Available", memory.available_label)}
+          ${card("Free", memory.free_label)}
+          ${card("Active", memory.active ?? "n/a")}
+          ${card("Inactive", memory.inactive ?? "n/a")}
+          ${card("Buffers", memory.buffers ?? "n/a")}
+          ${card("Cached", memory.cached ?? "n/a")}
+          ${card("Shared", memory.shared ?? "n/a")}
+          ${card("Swap", memory && metrics.swap.percent + "%", `${metrics.swap.used_label} used of ${metrics.swap.total_label}`)}
+          ${card("Swap in", metrics.swap.sin)}
+          ${card("Swap out", metrics.swap.sout)}
+        </div>
+        <h2>Disks</h2>
+        ${table(["Device", "Mount", "Type", "Used", "Free", "Total", "Use"], metrics.disks.map((disk) => [disk.device, disk.mountpoint, disk.fstype, disk.used_label, disk.free_label, disk.total_label, disk.percent + "%"]))}
+        <h2>Disk I/O</h2>
+        ${metrics.disk_io ? `<div class="grid">
+          ${card("Read", metrics.disk_io.read_bytes_label, metrics.disk_io.read_count + " reads")}
+          ${card("Written", metrics.disk_io.write_bytes_label, metrics.disk_io.write_count + " writes")}
+          ${card("Read rate", metrics.disk_io.read_bytes_per_sec + " B/s")}
+          ${card("Write rate", metrics.disk_io.write_bytes_per_sec + " B/s")}
+          ${card("Read time", metrics.disk_io.read_time_ms, "ms")}
+          ${card("Write time", metrics.disk_io.write_time_ms, "ms")}
+          ${card("Busy time", metrics.disk_io.busy_time_ms, "ms")}
+        </div>` : `<p class="meta">Disk I/O counters are not available.</p>`}
+        <h2>Network</h2>
+        ${table(["Interface", "Up", "Speed", "MTU", "Sent", "Received", "Send rate", "Receive rate", "Errors in/out", "Drops in/out", "Addresses"], metrics.network.map((iface) => [
+          iface.name,
+          iface.is_up,
+          iface.speed_mbps,
+          iface.mtu,
+          iface.bytes_sent_label,
+          iface.bytes_recv_label,
+          iface.sent_per_sec + " B/s",
+          iface.recv_per_sec + " B/s",
+          `${iface.errin} / ${iface.errout}`,
+          `${iface.dropin} / ${iface.dropout}`,
+          iface.addresses.map((addr) => addr.address).join("<br>")
+        ]))}
+        <h2>Connections</h2>
+        <div class="grid">${card("Open connections", metrics.connections.total)}</div>
+        ${table(["Status", "Count"], Object.entries(metrics.connections.by_status))}
+        <h2>Sensors</h2>
+        ${table(["Chip", "Label", "Current", "High", "Critical"], sensors.temperatures.map((item) => [item.chip, item.label, item.current, item.high, item.critical]))}
+        ${table(["Chip", "Label", "RPM"], sensors.fans.map((item) => [item.chip, item.label, item.rpm]))}
+        <div class="grid">${sensors.battery ? card("Battery", sensors.battery.percent + "%", sensors.battery.plugged ? "Plugged in" : "On battery") : card("Battery", "n/a", "This host has no battery sensor")}</div>
+        <h2>Processes</h2>
+        <div class="grid">${card("Processes", metrics.processes.count)}</div>
+        ${table(["Status", "Count"], Object.entries(metrics.processes.by_status))}
+        <h2>Top CPU</h2>
+        ${table(["PID", "Name", "Status", "CPU", "Memory", "Threads"], metrics.processes.top_cpu.map((proc) => [proc.pid, proc.name, proc.status, proc.cpu_percent + "%", proc.memory_percent + "%", proc.threads]))}
+        <h2>Top memory</h2>
+        ${table(["PID", "Name", "Status", "CPU", "Memory", "Threads"], metrics.processes.top_memory.map((proc) => [proc.pid, proc.name, proc.status, proc.cpu_percent + "%", proc.memory_percent + "%", proc.threads]))}
+      `;
+      document.getElementById("status").textContent = "Updated " + new Date(metrics.timestamp * 1000).toLocaleTimeString() + " from " + host.hostname;
+    }
+    async function refresh() {
+      const response = await fetch("/api/metrics");
+      render(await response.json());
+    }
+    refresh();
     setInterval(refresh, 2000);
   </script>
 </body>
