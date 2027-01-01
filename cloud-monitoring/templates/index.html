@@ -66,7 +66,7 @@
           ${card("CPU", cpu.percent + "%")}
           ${card("Logical CPUs", cpu.logical_count)}
           ${card("Physical CPUs", cpu.physical_count)}
-          ${card("Frequency", cpu.freq_current_mhz ? cpu.freq_current_mhz + " MHz" : "n/a", `min ${cpu.freq_min_mhz ?? "n/a"} / max ${cpu.freq_max_mhz ?? "n/a"}`)}
+          ${card("Frequency", cpu.freq_current_mhz ? cpu.freq_current_mhz + " MHz" : "n/a", (cpu.freq_min_mhz || cpu.freq_max_mhz) ? `min ${cpu.freq_min_mhz} / max ${cpu.freq_max_mhz}` : "")}
           ${card("Load 1 min", cpu.load_1)}
           ${card("Load 5 min", cpu.load_5)}
           ${card("Load 15 min", cpu.load_15)}
@@ -83,11 +83,11 @@
           ${card("Memory", memory.percent + "%", `${memory.used_label} used of ${memory.total_label}`)}
           ${card("Available", memory.available_label)}
           ${card("Free", memory.free_label)}
-          ${card("Active", memory.active ?? "n/a")}
-          ${card("Inactive", memory.inactive ?? "n/a")}
-          ${card("Buffers", memory.buffers ?? "n/a")}
-          ${card("Cached", memory.cached ?? "n/a")}
-          ${card("Shared", memory.shared ?? "n/a")}
+          ${card("Active", memory.active_label ?? "n/a")}
+          ${card("Inactive", memory.inactive_label ?? "n/a")}
+          ${card("Buffers", memory.buffers_label ?? "n/a")}
+          ${card("Cached", memory.cached_label ?? "n/a")}
+          ${card("Shared", memory.shared_label ?? "n/a")}
           ${card("Swap", memory && metrics.swap.percent + "%", `${metrics.swap.used_label} used of ${metrics.swap.total_label}`)}
           ${card("Swap in", metrics.swap.sin)}
           ${card("Swap out", metrics.swap.sout)}

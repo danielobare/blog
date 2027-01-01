@@ -215,6 +215,11 @@ def collect_metrics():
             "used_label": bytes_label(memory.used),
             "available_label": bytes_label(memory.available),
             "free_label": bytes_label(memory.free),
+            "active_label": bytes_label(getattr(memory, "active", 0)) if hasattr(memory, "active") else None,
+            "inactive_label": bytes_label(getattr(memory, "inactive", 0)) if hasattr(memory, "inactive") else None,
+            "buffers_label": bytes_label(getattr(memory, "buffers", 0)) if hasattr(memory, "buffers") else None,
+            "cached_label": bytes_label(getattr(memory, "cached", 0)) if hasattr(memory, "cached") else None,
+            "shared_label": bytes_label(getattr(memory, "shared", 0)) if hasattr(memory, "shared") else None,
         },
         "swap": {
             **swap._asdict(),
