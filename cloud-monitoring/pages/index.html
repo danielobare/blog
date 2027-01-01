@@ -1,32 +1,50 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="light">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Cloud Monitoring</title>
-  <style>
-    body { margin: 0; font-family: Georgia, "Times New Roman", serif; background: #f4f1ea; color: #1d2430; }
-    main { max-width: 1100px; margin: 0 auto; padding: 32px 20px 56px; }
-    h1 { margin: 0 0 8px; font-size: 2rem; }
-    h2 { margin: 28px 0 12px; font-size: 1.25rem; }
-    p.lead { margin-top: 0; color: #4b5563; }
-    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
-    .card { background: white; border-radius: 14px; padding: 14px 16px; box-shadow: 0 8px 24px rgba(29, 36, 48, 0.08); }
-    .label { text-transform: uppercase; letter-spacing: 0.08em; font-size: 0.72rem; color: #6b7280; font-family: Arial, sans-serif; }
-    .value { font-size: 1.35rem; margin: 6px 0 0; word-break: break-word; }
-    .meta { margin-top: 4px; color: #4b5563; font-family: Arial, sans-serif; font-size: 0.85rem; }
-    .status { margin-top: 20px; font-family: Arial, sans-serif; color: #0f766e; }
-    .note { background: #fff7ed; border-radius: 12px; padding: 12px 14px; }
-  </style>
+  <title>Cloud Monitoring | Coddcore</title>
+  <script>
+    (() => {
+      const stored = localStorage.getItem("coddcore-theme");
+      document.documentElement.dataset.theme = stored || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+    })();
+  </script>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="favicon.ico" sizes="any">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Host+Grotesk:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="coddcore.css">
 </head>
 <body>
-  <main>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="https://coddcore.com"><span class="brand-chip" aria-hidden="true"></span>coddcore</a>
+      <nav aria-label="Monitoring">
+        <a href="https://coddcore.com/blog/cloud-monitoring-flask-docker-azure">Journal</a>
+        <a href="https://github.com/danielobare/blog/tree/main/cloud-monitoring">Source</a>
+      </nav>
+      <button class="theme-toggle" type="button" data-theme-toggle aria-label="Toggle color theme">◐</button>
+    </div>
+  </header>
+  <main class="page">
+    <p class="eyebrow">Visitor metrics</p>
     <h1>Cloud Monitoring</h1>
     <p class="lead">This GitHub Pages page can only read metrics the visitor’s browser exposes. It updates every two seconds.</p>
     <p class="note">The Flask app in this repository reads the machine it is running on: CPU, memory, swap, disks, disk I/O, network, connections, sensors, and processes. GitHub Pages cannot run that collector, so this public page shows the browser and device metrics available here.</p>
     <div id="dashboard">Collecting browser metrics…</div>
     <p class="status" id="status">Starting live updates</p>
   </main>
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <a class="brand" href="https://coddcore.com"><span class="brand-chip" aria-hidden="true"></span>coddcore</a>
+      <p>© 2027 Coddcore. Building Solutions.</p>
+      <a href="mailto:hello@coddcore.com">hello@coddcore.com</a>
+    </div>
+  </footer>
+  <script src="theme.js"></script>
   <script>
     const started = Date.now();
     function card(label, value, meta) {

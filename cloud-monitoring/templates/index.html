@@ -1,43 +1,57 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="light">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Cloud Monitoring</title>
-  <style>
-    body { margin: 0; font-family: Georgia, "Times New Roman", serif; background: #f4f1ea; color: #1d2430; }
-    main { max-width: 1100px; margin: 0 auto; padding: 32px 20px 56px; }
-    h1 { margin: 0 0 8px; font-size: 2rem; }
-    h2 { margin: 28px 0 12px; font-size: 1.25rem; }
-    p.lead { margin-top: 0; color: #4b5563; }
-    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
-    .card, table { background: white; border-radius: 14px; box-shadow: 0 8px 24px rgba(29, 36, 48, 0.08); }
-    .card { padding: 14px 16px; }
-    .label { text-transform: uppercase; letter-spacing: 0.08em; font-size: 0.72rem; color: #6b7280; font-family: Arial, sans-serif; }
-    .value { font-size: 1.45rem; margin: 6px 0 0; word-break: break-word; }
-    .meta { margin-top: 4px; color: #4b5563; font-family: Arial, sans-serif; font-size: 0.85rem; }
-    table { width: 100%; border-collapse: collapse; overflow: hidden; font-family: Arial, sans-serif; font-size: 0.9rem; }
-    th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid #eee; vertical-align: top; }
-    th { color: #6b7280; font-weight: 600; }
-    .status { margin-top: 20px; font-family: Arial, sans-serif; color: #0f766e; }
-    .note { background: #fff7ed; border-radius: 12px; padding: 12px 14px; }
-  </style>
+  <title>Cloud Monitoring | Coddcore</title>
+  <script>
+    (() => {
+      const stored = localStorage.getItem("coddcore-theme");
+      document.documentElement.dataset.theme = stored || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+    })();
+  </script>
+  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="/static/favicon.ico" sizes="any">
+  <link rel="apple-touch-icon" href="/static/apple-touch-icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Host+Grotesk:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/coddcore.css">
 </head>
 <body>
-  <main>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="https://coddcore.com"><span class="brand-chip" aria-hidden="true"></span>coddcore</a>
+      <nav aria-label="Monitoring">
+        <a href="https://coddcore.com/blog/cloud-monitoring-flask-docker-azure">Journal</a>
+        <a href="https://github.com/danielobare/blog/tree/main/cloud-monitoring">Source</a>
+      </nav>
+      <button class="theme-toggle" type="button" data-theme-toggle aria-label="Toggle color theme">◐</button>
+    </div>
+  </header>
+  <main class="page">
+    <p class="eyebrow">Host metrics</p>
     <h1>Cloud Monitoring</h1>
     <p class="lead">These readings come from the machine running this Flask app. The page refreshes every two seconds.</p>
     <p class="note">A browser cannot read another computer’s CPU, memory, or disk. This dashboard reports the host that is serving the page.</p>
     <div id="dashboard">Collecting host metrics…</div>
     <p class="status" id="status">Waiting for the first sample</p>
   </main>
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <a class="brand" href="https://coddcore.com"><span class="brand-chip" aria-hidden="true"></span>coddcore</a>
+      <p>© 2027 Coddcore. Building Solutions.</p>
+      <a href="mailto:hello@coddcore.com">hello@coddcore.com</a>
+    </div>
+  </footer>
+  <script src="/static/theme.js"></script>
   <script>
     function card(label, value, meta) {
       return `<section class="card"><div class="label">${label}</div><div class="value">${value ?? "n/a"}</div>${meta ? `<div class="meta">${meta}</div>` : ""}</section>`;
     }
     function table(headers, rows) {
       if (!rows.length) return `<p class="meta">No readings available on this host.</p>`;
-      return `<table><thead><tr>${headers.map((h) => `<th>${h}</th>`).join("")}</tr></thead><tbody>${rows.map((row) => `<tr>${row.map((cell) => `<td>${cell ?? "n/a"}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
+      return `<div class="table-wrap"><table><thead><tr>${headers.map((h) => `<th>${h}</th>`).join("")}</tr></thead><tbody>${rows.map((row) => `<tr>${row.map((cell) => `<td>${cell ?? "n/a"}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
     }
     function uptime(seconds) {
       const days = Math.floor(seconds / 86400);

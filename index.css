@@ -1,14 +1,12 @@
-*{
-    text-align: center;
-    font-family: monospace;
-    background-color: rgb(224, 223, 223);
-    color: black;
-    width: 70%;
-    font-size: large;
+.prose-block {
+    max-width: 46rem;
+    color: var(--muted);
 }
-#nouns{
-    flex: auto;
-}
-#education{
-    float: left;
+
+.prose-block p { margin-bottom: 1rem; }
+
+#work-experience { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+@media (max-width: 760px) {
+    #work-experience { grid-template-columns: 1fr; }
 }
