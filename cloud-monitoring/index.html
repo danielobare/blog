@@ -26,37 +26,34 @@
     <div class="grid">
       <section class="card">
         <div class="label">CPU threads</div>
-        <div class="value" id="cpu">—</div>
+        <div class="value" id="cpu">-</div>
         <div class="bar"><span id="cpu-bar" style="width: 0%"></span></div>
-        <div class="meta" id="cpu-meta">Logical processors available to this browser</div>
+        <div class="meta">Logical processors available to this browser</div>
       </section>
       <section class="card">
         <div class="label">Memory</div>
-        <div class="value" id="memory">—</div>
+        <div class="value" id="memory">-</div>
         <div class="bar"><span id="memory-bar" style="width: 0%"></span></div>
         <div class="meta" id="memory-meta">JavaScript heap, when the browser exposes it</div>
       </section>
       <section class="card">
-        <div class="label">Page load</div>
-        <div class="value" id="disk">—</div>
-        <div class="bar"><span id="disk-bar" style="width: 0%"></span></div>
-        <div class="meta" id="disk-meta">Time since this dashboard opened</div>
+        <div class="label">Session</div>
+        <div class="value" id="session">-</div>
+        <div class="bar"><span id="session-bar" style="width: 0%"></span></div>
+        <div class="meta" id="session-meta">Time since this dashboard opened</div>
       </section>
     </div>
     <p class="status" id="status">Starting live updates</p>
   </main>
   <script>
     const started = Date.now();
-    function clamp(value) {
-      return Math.max(0, Math.min(100, value));
-    }
+    function clamp(value) { return Math.max(0, Math.min(100, value)); }
     function refresh() {
       const cores = navigator.hardwareConcurrency || 1;
       const memory = performance.memory;
       const elapsed = (Date.now() - started) / 1000;
-      const cpuShare = clamp((cores / 16) * 100);
-      document.getElementById('cpu').textContent = cores;
-      document.getElementById('cpu-bar').style.width = cpuShare + '%';
+      document.getElementById('cpu').textContent = String(cores);
+      document.getElementById('cpu-bar').style.width = clamp((cores / 16) * 100) + '%';
       if (memory) {
         const used = memory.usedJSHeapSize / memory.jsHeapSizeLimit * 100;
         document.getElementById('memory').textContent = used.toFixed(1) + '%';
@@ -68,10 +65,9 @@
         document.getElementById('memory').textContent = 'n/a';
         document.getElementById('memory-meta').textContent = 'This browser does not expose heap size';
       }
-      const loadShare = clamp((elapsed % 60) / 60 * 100);
-      document.getElementById('disk').textContent = elapsed.toFixed(0) + 's';
-      document.getElementById('disk-bar').style.width = loadShare + '%';
-      document.getElementById('disk-meta').textContent = 'Dashboard has been open for ' + elapsed.toFixed(0) + ' seconds';
+      document.getElementById('session').textContent = elapsed.toFixed(0) + 's';
+      document.getElementById('session-bar').style.width = clamp((elapsed % 60) / 60 * 100) + '%';
+      document.getElementById('session-meta').textContent = 'Dashboard has been open for ' + elapsed.toFixed(0) + ' seconds';
       document.getElementById('status').textContent = 'Updated ' + new Date().toLocaleTimeString();
     }
     refresh();
