@@ -6,69 +6,102 @@
   <title>Cloud Monitoring</title>
   <style>
     body { margin: 0; font-family: Georgia, "Times New Roman", serif; background: #f4f1ea; color: #1d2430; }
-    main { max-width: 960px; margin: 0 auto; padding: 32px 20px 48px; }
+    main { max-width: 1100px; margin: 0 auto; padding: 32px 20px 56px; }
     h1 { margin: 0 0 8px; font-size: 2rem; }
+    h2 { margin: 28px 0 12px; font-size: 1.25rem; }
     p.lead { margin-top: 0; color: #4b5563; }
-    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin-top: 24px; }
-    .card { background: white; border-radius: 16px; padding: 18px; box-shadow: 0 8px 24px rgba(29, 36, 48, 0.08); }
-    .label { text-transform: uppercase; letter-spacing: 0.08em; font-size: 0.75rem; color: #6b7280; font-family: Arial, sans-serif; }
-    .value { font-size: 2.2rem; margin: 8px 0; }
-    .bar { height: 10px; background: #e5e7eb; border-radius: 999px; overflow: hidden; }
-    .bar span { display: block; height: 100%; background: #0f766e; transition: width 0.4s ease; }
-    .meta { margin-top: 8px; color: #4b5563; font-family: Arial, sans-serif; font-size: 0.9rem; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
+    .card { background: white; border-radius: 14px; padding: 14px 16px; box-shadow: 0 8px 24px rgba(29, 36, 48, 0.08); }
+    .label { text-transform: uppercase; letter-spacing: 0.08em; font-size: 0.72rem; color: #6b7280; font-family: Arial, sans-serif; }
+    .value { font-size: 1.35rem; margin: 6px 0 0; word-break: break-word; }
+    .meta { margin-top: 4px; color: #4b5563; font-family: Arial, sans-serif; font-size: 0.85rem; }
     .status { margin-top: 20px; font-family: Arial, sans-serif; color: #0f766e; }
+    .note { background: #fff7ed; border-radius: 12px; padding: 12px 14px; }
   </style>
 </head>
 <body>
   <main>
     <h1>Cloud Monitoring</h1>
-    <p class="lead">Live dashboard for the monitoring project. This GitHub Pages page updates every two seconds from the browser. The Flask app in this repository reports the host CPU, memory, and disk when you run it.</p>
-    <div class="grid">
-      <section class="card">
-        <div class="label">CPU threads</div>
-        <div class="value" id="cpu">-</div>
-        <div class="bar"><span id="cpu-bar" style="width: 0%"></span></div>
-        <div class="meta">Logical processors available to this browser</div>
-      </section>
-      <section class="card">
-        <div class="label">Memory</div>
-        <div class="value" id="memory">-</div>
-        <div class="bar"><span id="memory-bar" style="width: 0%"></span></div>
-        <div class="meta" id="memory-meta">JavaScript heap, when the browser exposes it</div>
-      </section>
-      <section class="card">
-        <div class="label">Session</div>
-        <div class="value" id="session">-</div>
-        <div class="bar"><span id="session-bar" style="width: 0%"></span></div>
-        <div class="meta" id="session-meta">Time since this dashboard opened</div>
-      </section>
-    </div>
+    <p class="lead">This GitHub Pages page can only read metrics the visitor’s browser exposes. It updates every two seconds.</p>
+    <p class="note">The Flask app in this repository reads the machine it is running on: CPU, memory, swap, disks, disk I/O, network, connections, sensors, and processes. GitHub Pages cannot run that collector, so this public page shows the browser and device metrics available here.</p>
+    <div id="dashboard">Collecting browser metrics…</div>
     <p class="status" id="status">Starting live updates</p>
   </main>
   <script>
     const started = Date.now();
-    function clamp(value) { return Math.max(0, Math.min(100, value)); }
-    function refresh() {
-      const cores = navigator.hardwareConcurrency || 1;
-      const memory = performance.memory;
-      const elapsed = (Date.now() - started) / 1000;
-      document.getElementById('cpu').textContent = String(cores);
-      document.getElementById('cpu-bar').style.width = clamp((cores / 16) * 100) + '%';
-      if (memory) {
-        const used = memory.usedJSHeapSize / memory.jsHeapSizeLimit * 100;
-        document.getElementById('memory').textContent = used.toFixed(1) + '%';
-        document.getElementById('memory-bar').style.width = clamp(used) + '%';
-        document.getElementById('memory-meta').textContent =
-          (memory.usedJSHeapSize / 1048576).toFixed(1) + ' MB used of ' +
-          (memory.jsHeapSizeLimit / 1048576).toFixed(1) + ' MB heap';
-      } else {
-        document.getElementById('memory').textContent = 'n/a';
-        document.getElementById('memory-meta').textContent = 'This browser does not expose heap size';
+    function card(label, value, meta) {
+      return `<section class="card"><div class="label">${label}</div><div class="value">${value ?? "n/a"}</div>${meta ? `<div class="meta">${meta}</div>` : ""}</section>`;
+    }
+    function gpuName() {
+      try {
+        const canvas = document.createElement("canvas");
+        const gl = canvas.getContext("webgl") || canvas.getContext("experimental-webgl");
+        if (!gl) return "n/a";
+        const info = gl.getExtension("WEBGL_debug_renderer_info");
+        return info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER);
+      } catch (error) {
+        return "n/a";
       }
-      document.getElementById('session').textContent = elapsed.toFixed(0) + 's';
-      document.getElementById('session-bar').style.width = clamp((elapsed % 60) / 60 * 100) + '%';
-      document.getElementById('session-meta').textContent = 'Dashboard has been open for ' + elapsed.toFixed(0) + ' seconds';
-      document.getElementById('status').textContent = 'Updated ' + new Date().toLocaleTimeString();
+    }
+    async function refresh() {
+      const nav = navigator;
+      const connection = nav.connection || nav.mozConnection || nav.webkitConnection;
+      const memory = performance.memory;
+      const timing = performance.getEntriesByType("navigation")[0];
+      let storage = null;
+      let battery = null;
+      try { storage = nav.storage && nav.storage.estimate ? await nav.storage.estimate() : null; } catch (error) {}
+      try { battery = nav.getBattery ? await nav.getBattery() : null; } catch (error) {}
+      const elapsed = ((Date.now() - started) / 1000).toFixed(0);
+      document.getElementById("dashboard").innerHTML = `
+        <h2>Device</h2>
+        <div class="grid">
+          ${card("CPU threads", nav.hardwareConcurrency || "n/a")}
+          ${card("Device memory", nav.deviceMemory ? nav.deviceMemory + " GB" : "n/a", "Approximate RAM reported by the browser")}
+          ${card("Platform", nav.userAgentData?.platform || nav.platform || "n/a")}
+          ${card("Touch points", nav.maxTouchPoints ?? "n/a")}
+          ${card("GPU", gpuName())}
+          ${card("Online", nav.onLine ? "yes" : "no")}
+          ${card("Cookies", nav.cookieEnabled ? "enabled" : "disabled")}
+          ${card("Language", nav.language, (nav.languages || []).join(", "))}
+        </div>
+        <h2>Display</h2>
+        <div class="grid">
+          ${card("Screen", `${screen.width} × ${screen.height}`, `available ${screen.availWidth} × ${screen.availHeight}`)}
+          ${card("Viewport", `${window.innerWidth} × ${window.innerHeight}`)}
+          ${card("Pixel ratio", window.devicePixelRatio)}
+          ${card("Color depth", screen.colorDepth)}
+          ${card("Pixel depth", screen.pixelDepth)}
+          ${card("Orientation", screen.orientation?.type || "n/a", screen.orientation ? screen.orientation.angle + "°" : "")}
+        </div>
+        <h2>Memory and storage</h2>
+        <div class="grid">
+          ${card("JS heap used", memory ? (memory.usedJSHeapSize / 1048576).toFixed(1) + " MB" : "n/a")}
+          ${card("JS heap total", memory ? (memory.totalJSHeapSize / 1048576).toFixed(1) + " MB" : "n/a")}
+          ${card("JS heap limit", memory ? (memory.jsHeapSizeLimit / 1048576).toFixed(1) + " MB" : "n/a")}
+          ${card("Storage used", storage ? (storage.usage / 1048576).toFixed(1) + " MB" : "n/a")}
+          ${card("Storage quota", storage ? (storage.quota / 1048576).toFixed(1) + " MB" : "n/a")}
+        </div>
+        <h2>Network</h2>
+        <div class="grid">
+          ${card("Connection type", connection?.effectiveType || "n/a")}
+          ${card("Downlink", connection?.downlink != null ? connection.downlink + " Mbps" : "n/a")}
+          ${card("Round trip", connection?.rtt != null ? connection.rtt + " ms" : "n/a")}
+          ${card("Save data", connection ? String(Boolean(connection.saveData)) : "n/a")}
+        </div>
+        <h2>Power and time</h2>
+        <div class="grid">
+          ${card("Battery", battery ? Math.round(battery.level * 100) + "%" : "n/a", battery ? (battery.charging ? "Charging" : "Not charging") : "Battery API unavailable")}
+          ${card("Timezone", Intl.DateTimeFormat().resolvedOptions().timeZone)}
+          ${card("UTC offset", String(-new Date().getTimezoneOffset() / 60) + " h")}
+          ${card("Page visible", document.visibilityState)}
+          ${card("Session", elapsed + "s")}
+          ${card("DOM ready", timing ? Math.round(timing.domContentLoadedEventEnd) + " ms" : "n/a")}
+          ${card("Page load", timing ? Math.round(timing.loadEventEnd) + " ms" : "n/a")}
+          ${card("Transfer size", timing ? timing.transferSize + " B" : "n/a")}
+        </div>
+      `;
+      document.getElementById("status").textContent = "Updated " + new Date().toLocaleTimeString();
     }
     refresh();
     setInterval(refresh, 2000);
